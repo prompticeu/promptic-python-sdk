@@ -69,6 +69,29 @@ from promptic_sdk.agent_gym.models import (
     SubmittedSubmission,
     VariantIdentity,
 )
+from promptic_sdk.agent_gym.optimization_models import (
+    TERMINAL_OPTIMIZATION_RUN_STATUSES,
+    ExecutionEnvironment,
+    ExecutionEnvironmentList,
+    OptimizationRun,
+    OptimizationRunActivityPage,
+    OptimizationRunBudget,
+    OptimizationRunConfig,
+    OptimizationRunCost,
+    OptimizationRunDetails,
+    OptimizationRunError,
+    OptimizationRunEstimate,
+    OptimizationRunEvent,
+    OptimizationRunGeneration,
+    OptimizationRunState,
+    OptimizationRunStatus,
+    OptimizationRunVariantScore,
+    VariantReference,
+)
+from promptic_sdk.agent_gym.optimization_runs import (
+    AgentGymOptimizationRuns,
+    AsyncAgentGymOptimizationRuns,
+)
 from promptic_sdk.agent_gym.runner import (
     AgentGymCase,
     AgentGymCaseResult,
@@ -84,6 +107,25 @@ from promptic_sdk.agent_gym.submissions import (
 )
 
 __all__ = [
+    "AgentGymOptimizationRuns",
+    "AsyncAgentGymOptimizationRuns",
+    "ExecutionEnvironment",
+    "ExecutionEnvironmentList",
+    "OptimizationRun",
+    "OptimizationRunActivityPage",
+    "OptimizationRunBudget",
+    "OptimizationRunConfig",
+    "OptimizationRunCost",
+    "OptimizationRunDetails",
+    "OptimizationRunError",
+    "OptimizationRunEstimate",
+    "OptimizationRunEvent",
+    "OptimizationRunGeneration",
+    "OptimizationRunState",
+    "OptimizationRunStatus",
+    "OptimizationRunVariantScore",
+    "TERMINAL_OPTIMIZATION_RUN_STATUSES",
+    "VariantReference",
     "AgentGymAPIError",
     "AgentEvaluator",
     "AIJudge",

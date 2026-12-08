@@ -75,6 +75,11 @@ def _api_error(response: httpx.Response) -> AgentGymAPIError:
         message = raw_message if isinstance(raw_message, str) and raw_message else None
         raw_details = body.get("details")
         details = dict(raw_details) if isinstance(raw_details, dict) else None
+        raw_error = body.get("error")
+        if isinstance(raw_error, dict):
+            # Validation failures may send the flattened issues as ``error`` itself.
+            details = {**raw_error, **(details or {})}
+            message = message or "Invalid request"
         if details is None and code == "runs_not_comparable":
             comparable = body.get("comparable_context")
             details = {"comparable_context": comparable} if isinstance(comparable, dict) else None
@@ -185,6 +190,13 @@ class SyncTransport:
             return None
         return response.json()
 
+    def request_text(self, spec: RequestSpec) -> str:
+        """Execute a request whose successful response is text, not JSON."""
+        response = self.api.request(spec.method, spec.path, params=spec.params)
+        if response.status_code >= 400:
+            raise _api_error(response)
+        return response.text
+
     def request_multipart(
         self,
         path: str,
@@ -233,6 +245,13 @@ class AsyncTransport:
         if response.status_code == 204 or not response.content:
             return None
         return response.json()
+
+    async def request_text(self, spec: RequestSpec) -> str:
+        """Execute a request whose successful response is text, not JSON."""
+        response = await self.api.request(spec.method, spec.path, params=spec.params)
+        if response.status_code >= 400:
+            raise _api_error(response)
+        return response.text
 
     async def request_multipart(
         self,

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.10.0 (2026-12-08)
+
+## Features
+
+- Added Auto Engineer optimization runs.
+- Added execution environment listing.
+
+
 ## v1.9.0 (2026-11-26)
 
 ## Features

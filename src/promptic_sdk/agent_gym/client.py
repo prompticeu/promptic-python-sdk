@@ -62,6 +62,12 @@ from promptic_sdk.agent_gym.models import (
     TraceResolutionList,
     VariantIdentity,
 )
+from promptic_sdk.agent_gym.optimization_models import ExecutionEnvironmentList
+from promptic_sdk.agent_gym.optimization_runs import (
+    AgentGymOptimizationRuns,
+    AsyncAgentGymOptimizationRuns,
+    environments_request,
+)
 from promptic_sdk.agent_gym.results import (
     case_result_request,
     case_results_request,
@@ -190,6 +196,11 @@ class AgentGymClient:
             or os.environ.get("PROMPTIC_AI_APPLICATION_ID")
             or os.environ.get("PROMPTIC_WORKSPACE_ID"),
         )
+        self.optimization_runs = AgentGymOptimizationRuns(self)
+
+    def list_execution_environments(self) -> ExecutionEnvironmentList:
+        """List the published execution environments available to the AI Application."""
+        return self._transport.request(environments_request())
 
     def create_submission(
         self,
@@ -829,6 +840,11 @@ class AsyncAgentGymClient:
             or os.environ.get("PROMPTIC_AI_APPLICATION_ID")
             or os.environ.get("PROMPTIC_WORKSPACE_ID"),
         )
+        self.optimization_runs = AsyncAgentGymOptimizationRuns(self)
+
+    async def list_execution_environments(self) -> ExecutionEnvironmentList:
+        """List the published execution environments available to the AI Application."""
+        return await self._transport.request(environments_request())
 
     async def create_submission(
         self,

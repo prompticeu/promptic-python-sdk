@@ -35,9 +35,12 @@ from promptic_sdk.agent_gym.authoring_models import (
     MAX_CODE_FUNCTION_SOURCE_BYTES,
     validate_evaluators,
 )
+from promptic_sdk.cli.commands.auto_engineer import auto_engineer_app, list_environments
 
 agent_gym_app = typer.Typer(help="Configure Agent Optimization components and revisions.")
 console = Console()
+agent_gym_app.add_typer(auto_engineer_app, name="auto-engineer")
+agent_gym_app.command("environments")(list_environments)
 
 _VERIFIER_EVIDENCE_FIELDS = (
     (EvidenceKind.CASE_INPUT, "caseInputs"),

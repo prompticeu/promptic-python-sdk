@@ -41,7 +41,12 @@ def validation_message(message: str, details: dict[str, Any] | None) -> str:
         messages.extend(error for error in form_errors if isinstance(error, str))
     if not messages:
         return message
-    generic = {"Invalid body", "Invalid draft update", "Invalid evaluator configuration."}
+    generic = {
+        "Invalid body",
+        "Invalid draft update",
+        "Invalid evaluator configuration.",
+        "Invalid request",
+    }
     if message not in generic and not any(
         item == message or item.endswith(f": {message}") for item in messages
     ):

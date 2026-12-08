@@ -616,6 +616,34 @@ bounded atomic artifact downloads. See the [Agent Gym guide](docs/agent-gym.md) 
 [authoring](examples/agent_gym_author_benchmark.py) and
 [submission](examples/agent_gym_external_submission.py) examples.
 
+### Auto Engineer optimization runs
+
+Let the Auto Engineer write, run, and iterate on variants for you on managed Promptic
+infrastructure. Optimization runs are billed and need managed optimization runs enabled for the AI
+Application; use external submissions (above) when you run variants yourself.
+
+```python
+from promptic_sdk import AgentGymClient, OptimizationRunConfig
+
+config = OptimizationRunConfig(max_generations=2, variants_per_generation=3, max_spend_cents=5_000)
+
+with AgentGymClient() as gym:
+    estimate = gym.optimization_runs.estimate("<benchmark-uuid>", config)  # None if free
+    run = gym.optimization_runs.start("<benchmark-uuid>", config)
+    run = gym.optimization_runs.wait(run["id"])  # succeeded, failed, or stopped
+    if run["state"].get("best"):
+        code = gym.optimization_runs.export_variant_code(run["id"])
+```
+
+`max_spend_cents` caps the whole run and must be at least the estimate's `minimumBudgetCents`.
+`list_execution_environments()` lists the execution environments a run can be pinned to, and
+`continue_from(run_id)` starts a new run from a finished run's best variant with the dashboard's
+"Continue from this run" defaults (iterations, variants, model, budget, and the environment while
+it is still current). Refusals raise
+`AgentGymAPIError` with a machine-readable `code` such as `insufficient_credits`,
+`spend_budget_below_minimum` (with `details["minimumCents"]`), or
+`managed_agent_gym_execution_disabled`. See the [Auto Engineer guide](docs/auto-engineer.md).
+
 ## API client
 
 Both a sync (`PrompticClient`) and async (`AsyncPrompticClient`) client are available. They share the same method signatures and return types.
@@ -760,6 +788,16 @@ remains on stdout. Without this option, errors are printed as plain text with fi
 | `promptic datasets cases add <id> --file cases.json` | Upload canonical cases     |
 | `promptic datasets cases update <id> <case-id> --file case.json` | Update a case |
 | `promptic datasets cases delete <id> <case-id>` | Delete a canonical case       |
+| `promptic agent-gym environments`      | List execution environments            |
+| `promptic agent-gym auto-engineer estimate <benchmark-id>` | Preview a run's cost |
+| `promptic agent-gym auto-engineer start <benchmark-id>` | Start a billed optimization run (confirms the estimate unless `--yes`) |
+| `promptic agent-gym auto-engineer continue <run-id>` | Start a new run from a run's best variant |
+| `promptic agent-gym auto-engineer list` | List optimization runs                 |
+| `promptic agent-gym auto-engineer get <run-id>` | Show status, best variant, cost, and budget |
+| `promptic agent-gym auto-engineer wait <run-id>` | Follow activity until the run finishes |
+| `promptic agent-gym auto-engineer activity <run-id>` | Page through the activity trail |
+| `promptic agent-gym auto-engineer export <run-id> -o variant.py` | Download a variant's code |
+| `promptic agent-gym auto-engineer stop <run-id>` | Stop a run                       |
 
 All list commands support `--json` for machine-readable output.
 

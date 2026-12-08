@@ -12,6 +12,10 @@
 8. Submit the complete prediction set for scoring, poll its status, and inspect aggregate and
    per-case results.
 
+To let Promptic design, run, and iterate on variants for you on managed infrastructure instead,
+start a billed Auto Engineer optimization run with `client.optimization_runs`; see
+[Auto Engineer optimization runs](auto-engineer.md).
+
 ## Benchmark authoring
 
 Authoring is available through the `gym.benchmarks` namespace. The SDK compiles typed schemas and
