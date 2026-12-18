@@ -301,7 +301,7 @@ def test_add_rejects_files_over_the_combined_case_limit_before_upload(tmp_path):
 def test_verifier_agent_serializes_finalized_contract_exactly():
     verifier = VerifierAgent(
         instructions="Inspect the selected evidence and score factual completeness.",
-        model="gpt-4.1-nano",
+        model="gpt-5.6-luna",
         name="Evidence verifier",
         description="Checks the complete submission.",
         required=True,
@@ -328,7 +328,7 @@ def test_verifier_agent_serializes_finalized_contract_exactly():
         "description": "Checks the complete submission.",
         "threshold": 0.7,
         "instructions": "Inspect the selected evidence and score factual completeness.",
-        "model": "gpt-4.1-nano",
+        "model": "gpt-5.6-luna",
         "evidence": {
             "caseInputs": True,
             "submittedOutput": True,
@@ -392,8 +392,21 @@ def test_verifier_agent_rejects_invalid_investigation_budget(max_steps):
         InvestigationBudget(max_steps=max_steps)
 
 
-def test_verifier_agent_accepts_investigation_budget_above_twenty():
+def test_investigation_budget_defaults_to_platform_default():
+    assert InvestigationBudget().max_steps == 50
+
+
+def test_verifier_agent_accepts_custom_investigation_budget():
     assert InvestigationBudget(max_steps=200).as_request() == {"maxSteps": 200}
+
+
+def test_verifier_agent_sends_explicit_budget_below_default():
+    request = VerifierAgent(
+        "Check correctness.",
+        metrics=(VerifierMetric("correctness", "Correctness", "Check the result."),),
+        budget=InvestigationBudget(max_steps=20),
+    ).as_request()
+    assert request["budget"] == {"maxSteps": 20}
 
 
 def test_configure_and_add_many_use_canonical_contract():
@@ -999,7 +1012,7 @@ def test_verifier_agent_configuration_validates_evidence_and_budget():
 
 def test_expected_behavior_judge_is_locked_and_trajectory_judge_is_unavailable():
     assert ExpectedBehaviorJudge(
-        model="gpt-4.1-nano",
+        model="gpt-5.6-luna",
         metric_bindings={"behavior_compliance": MetricBinding(weight=2, threshold=0.8)},
         name="Expected behavior",
         description="Uses the platform preset.",
@@ -1011,7 +1024,7 @@ def test_expected_behavior_judge_is_locked_and_trajectory_judge_is_unavailable()
         "name": "Expected behavior",
         "description": "Uses the platform preset.",
         "threshold": 0.8,
-        "model": "gpt-4.1-nano",
+        "model": "gpt-5.6-luna",
         "metricBindings": {"behavior_compliance": {"weight": 2.0, "threshold": 0.8}},
     }
 

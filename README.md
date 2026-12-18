@@ -65,7 +65,7 @@ client = OpenAI()
 # Tag traces with an AI Component name
 with promptic_sdk.ai_component("customer-support-agent"):
     response = client.chat.completions.create(
-        model="gpt-4.1-nano",
+        model="gpt-5.6-luna",
         messages=[{"role": "user", "content": "Hello!"}],
     )
 ```
@@ -85,7 +85,7 @@ with PrompticClient() as client:
     # Manage experiments
     experiment = client.create_experiment(
         ai_component_id="comp_...",
-        target_model="gpt-4.1-nano",
+        target_model="gpt-5.6-luna",
         task_type="classification",
         initial_prompt="Classify the following text.",
     )
@@ -334,7 +334,7 @@ with PrompticClient() as client:
         "comp_...",
         tools=[{"name": "get_weather", "description": "Get weather for a city"}],
         test_cases=[{"query": "Weather in Berlin?", "expected_tool": "get_weather"}],
-        target_model="gpt-4.1-nano",
+        target_model="gpt-5.6-luna",
         tool_source="manual",
         optimize_system_prompt=True,
     )

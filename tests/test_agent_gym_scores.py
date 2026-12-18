@@ -123,6 +123,7 @@ async def test_run_scores_preserve_partial_zero_and_unavailable_results(
             "scored_at": None,
         },
         "error": None,
+        "failure": None,
         "insights": [],
         "links": {},
     }

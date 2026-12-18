@@ -216,6 +216,45 @@ class TokenUsage(TypedDict):
     total: int
 
 
+class PredictionModelCallRequired(TypedDict):
+    """Required identity and token totals for one model call."""
+
+    call_id: str
+    provider: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+
+
+class PredictionModelCall(PredictionModelCallRequired, total=False):
+    """One model call made to produce a prediction.
+
+    Input and output totals already include their cache and reasoning subsets; do not add those
+    subsets to the totals again. Supply ``cost_usd`` only together with ``cost_basis`` and a
+    ``pricing_basis`` describing where the cost came from.
+    """
+
+    cache_read_tokens: int
+    cache_creation_tokens: int
+    reasoning_tokens: int
+    cost_usd: float
+    cost_basis: Literal["measured", "estimated"]
+    pricing_basis: str
+
+
+class PredictionModelUsage(TypedDict):
+    """Per-call model usage used to estimate one prediction's model cost.
+
+    Include every model call made to produce the prediction, including retries, embeddings, and
+    subagents. ``call_id`` must be unique within the prediction. Set ``complete`` to ``False`` when
+    any calls or usage are missing; a complete empty call list reports that no models were used.
+    """
+
+    version: Literal[1]
+    complete: bool
+    calls: list[PredictionModelCall]
+
+
 class VariantIdentityRequired(TypedDict):
     """Required candidate variant identity."""
 
@@ -253,6 +292,7 @@ class ExternalPrediction(ExternalPredictionRequired, total=False):
     executor_id: str
     executor_version: str
     token_usage: TokenUsage
+    model_usage: PredictionModelUsage
     latency_ms: int
     started_at: str
     completed_at: str
@@ -291,6 +331,19 @@ class SubmittedSubmission(TypedDict):
     created: bool
 
 
+class BenchmarkRunFailure(TypedDict):
+    """Safe, stable failure summary for a run that could not be scored.
+
+    The ``code`` is a stable identifier (for example, ``verifier_tool_call_budget``,
+    ``verifier_timeout``, ``evaluation_failed``, or ``execution_failed``) and the
+    ``message`` is a human-readable explanation. Neither field contains raw provider
+    or verifier exception text.
+    """
+
+    code: str
+    message: str
+
+
 class BenchmarkRunLink(TypedDict):
     """Benchmark run linked to a submitted external prediction set."""
 
@@ -301,6 +354,7 @@ class BenchmarkRunLink(TypedDict):
     eligibility_reasons: list[Any]
     scored_at: str | None
     error: str | None
+    failure: BenchmarkRunFailure | None
 
 
 class SubmissionDispatch(TypedDict):
@@ -331,11 +385,16 @@ class SubmissionStatus(TypedDict):
 
 
 class RetriedBenchmarkScoring(TypedDict):
-    """Response from restoring scoring delivery for the same benchmark run."""
+    """Response from restoring scoring delivery for the same benchmark run.
+
+    ``dispatch_status`` is ``"dispatched"`` when scoring was queued, or ``"pending"``
+    when scoring is authorized and awaiting delivery. When scoring cannot be queued,
+    ``retry_scoring`` raises ``AgentGymAPIError`` instead; retry later.
+    """
 
     run_id: str
     scoring_status: Literal["pending"]
-    dispatch_status: Literal["dispatched"]
+    dispatch_status: Literal["dispatched", "pending"]
     dispatch_attempts: NotRequired[int]
 
 
@@ -499,6 +558,7 @@ class BenchmarkRunResults(TypedDict):
     score_status_counts: BenchmarkScoreStatusCounts
     timestamps: BenchmarkTimestamps
     error: str | None
+    failure: BenchmarkRunFailure | None
     insights: list[BenchmarkRunInsight]
     links: dict[str, str]
 
@@ -613,7 +673,11 @@ class BenchmarkExecution(TypedDict):
 
 
 class BenchmarkCaseError(TypedDict):
-    """Terminal prediction failure details."""
+    """Terminal prediction failure details.
+
+    The ``code`` and ``message`` are sanitized for external responses and never
+    contain raw provider or sandbox exception text.
+    """
 
     code: str | None
     category: str | None
@@ -642,10 +706,17 @@ class BenchmarkCaseResult(TypedDict):
     insights: list[BenchmarkInsight]
 
 
+class BenchmarkCaseResultDetail(BenchmarkCaseResult):
+    """Single case result with the parent run's safe failure summary."""
+
+    run_failure: BenchmarkRunFailure | None
+
+
 class BenchmarkCaseResultPage(TypedDict):
     """Cursor-paginated case results."""
 
     run_id: str
+    run_failure: BenchmarkRunFailure | None
     data: list[BenchmarkCaseResult]
     total: int
     next_cursor: str | None

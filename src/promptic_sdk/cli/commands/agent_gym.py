@@ -103,7 +103,7 @@ def _investigation_budget(value: Any) -> InvestigationBudget:
         raise ValueError("verifier budget must be a JSON object")
     if unknown := set(value) - {"maxSteps"}:
         raise ValueError(f"unsupported verifier budget field(s): {', '.join(sorted(unknown))}")
-    return InvestigationBudget(max_steps=value.get("maxSteps", 20))
+    return InvestigationBudget(max_steps=value.get("maxSteps", 50))
 
 
 def _verifier_metrics(value: Any) -> tuple[VerifierMetric, ...]:

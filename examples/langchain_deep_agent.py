@@ -128,7 +128,7 @@ travel_researcher: SubAgent = {
         "research summary with specific data points."
     ),
     "tools": [get_weather, search_flights, search_hotels],
-    "model": "openai:gpt-4.1-nano",
+    "model": "openai:gpt-5.6-luna",
 }
 
 budget_analyst: SubAgent = {
@@ -143,7 +143,7 @@ budget_analyst: SubAgent = {
         "budget breakdown."
     ),
     "tools": [convert_currency, calculate_trip_budget],
-    "model": "openai:gpt-4.1-nano",
+    "model": "openai:gpt-5.6-luna",
 }
 
 # ---------------------------------------------------------------------------
@@ -152,7 +152,7 @@ budget_analyst: SubAgent = {
 # ---------------------------------------------------------------------------
 
 agent = create_deep_agent(
-    "openai:gpt-4.1-mini",
+    "openai:gpt-6-luna",
     system_prompt=(
         "You are a travel planning assistant. For each user request:\n"
         "1. Delegate destination research to the travel-researcher subagent\n"

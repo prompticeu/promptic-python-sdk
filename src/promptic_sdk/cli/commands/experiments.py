@@ -139,7 +139,7 @@ def create_experiment(
         str | None, typer.Option("--component-id", "-c", help="AI component ID.")
     ] = None,
     target_model: Annotated[
-        str | None, typer.Option("--target-model", "-m", help="Target model (e.g. gpt-4.1-nano).")
+        str | None, typer.Option("--target-model", "-m", help="Target model (e.g. gpt-5.6-luna).")
     ] = None,
     task_type: Annotated[
         str | None,
@@ -213,7 +213,7 @@ def create_experiment(
     if not component_id:
         component_id = typer.prompt("AI component ID")
     if not target_model:
-        target_model = typer.prompt("Target model (e.g. gpt-4.1-nano)")
+        target_model = typer.prompt("Target model (e.g. gpt-5.6-luna)")
     if not task_type:
         task_type = typer.prompt(
             "Task type",

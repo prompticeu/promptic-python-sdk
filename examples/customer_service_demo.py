@@ -369,7 +369,7 @@ order_support: SubAgent = {
         "from the other tools."
     ),
     "tools": [lookup_order, check_shipping_status, lookup_product, check_return_eligibility],
-    "model": "openai:gpt-4.1-nano",
+    "model": "openai:gpt-5.6-luna",
 }
 
 resolution_handler: SubAgent = {
@@ -391,7 +391,7 @@ resolution_handler: SubAgent = {
         create_support_ticket,
         send_customer_notification,
     ],
-    "model": "openai:gpt-4.1-nano",
+    "model": "openai:gpt-5.6-luna",
 }
 
 # ---------------------------------------------------------------------------
@@ -399,7 +399,7 @@ resolution_handler: SubAgent = {
 # ---------------------------------------------------------------------------
 
 agent = create_deep_agent(
-    "openai:gpt-4.1-mini",
+    "openai:gpt-6-luna",
     system_prompt=(
         "You are a customer service agent for an online electronics store. "
         "For each customer request:\n"

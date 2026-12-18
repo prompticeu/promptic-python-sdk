@@ -37,6 +37,7 @@ from promptic_sdk.agent_gym.artifacts import (
 from promptic_sdk.agent_gym.authoring import AgentGymBenchmarks, AsyncAgentGymBenchmarks
 from promptic_sdk.agent_gym.models import (
     BenchmarkCaseResult,
+    BenchmarkCaseResultDetail,
     BenchmarkCaseResultPage,
     BenchmarkRunComparison,
     BenchmarkRunResults,
@@ -692,7 +693,7 @@ class AgentGymClient:
 
     def get_case_result(
         self, benchmark_id: str, run_id: str, case_id: int | str
-    ) -> BenchmarkCaseResult:
+    ) -> BenchmarkCaseResultDetail:
         """Get one complete case result by integer case ID or prediction UUID."""
         return self._transport.request(case_result_request(benchmark_id, run_id, case_id))
 
@@ -1340,7 +1341,7 @@ class AsyncAgentGymClient:
 
     async def get_case_result(
         self, benchmark_id: str, run_id: str, case_id: int | str
-    ) -> BenchmarkCaseResult:
+    ) -> BenchmarkCaseResultDetail:
         """Get one complete case result by integer case ID or prediction UUID."""
         return await self._transport.request(case_result_request(benchmark_id, run_id, case_id))
 

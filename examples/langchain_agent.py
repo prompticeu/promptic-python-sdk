@@ -35,7 +35,7 @@ def get_weather(city: str) -> str:
 
 
 # 3. Create a LangChain agent with an OpenAI model.
-agent = create_agent("openai:gpt-4.1-nano", tools=[get_weather])
+agent = create_agent("openai:gpt-5.6-luna", tools=[get_weather])
 
 # 4. Run the agent — all LLM calls are automatically traced to Promptic.
 #    Use ai_component() to link traces to a specific AI Component in your AI Application.

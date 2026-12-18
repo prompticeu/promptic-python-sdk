@@ -28,7 +28,7 @@ from promptic_sdk import (
 )
 from promptic_sdk.agent_gym import ExternalPrediction
 from promptic_sdk.agent_gym.models import ExternalTaskSnapshot
-from promptic_sdk.agent_gym.runner import _case_trace
+from promptic_sdk.agent_gym.runner import _case_trace, prediction_from_result
 from promptic_sdk.agent_gym.submissions import prediction_upload_batches
 from promptic_sdk.tracing import (
     PROMPTIC_COMPONENT_ATTR,
@@ -560,6 +560,29 @@ def test_session_persists_each_ready_prediction_immediately(monkeypatch):
 
     assert [len(batch) for batch in uploaded_batches] == [1, 1, 1]
     assert [batch[0]["dataset_case_id"] for batch in uploaded_batches] == [1, 2, 3]
+
+
+def test_prediction_from_result_carries_model_usage():
+    result = AgentGymCaseResult.succeeded(
+        {"answer": "ok"},
+    )
+    result.model_usage = {
+        "version": 1,
+        "complete": True,
+        "calls": [
+            {
+                "call_id": "response-1",
+                "provider": "openai",
+                "model": "gpt-5.6-luna",
+                "input_tokens": 100,
+                "output_tokens": 20,
+            }
+        ],
+    }
+
+    prediction = prediction_from_result(CASE_ID, result, [], [])
+
+    assert prediction["model_usage"] == result.model_usage
 
 
 def test_prediction_batches_split_before_the_request_body_becomes_large():

@@ -23,7 +23,7 @@ with PrompticClient() as client:
         "YOUR_AI_COMPONENT_ID",
         tools=tools,
         test_cases=test_cases,
-        target_model="gpt-4.1-nano",
+        target_model="gpt-5.6-luna",
         tool_source="manual",
         system_prompt="Select a tool only when it is needed.",
         optimize_system_prompt=True,

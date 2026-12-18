@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 import httpx
@@ -154,6 +155,206 @@ class TestResults:
                     }
                 ],
             )
+
+    @pytest.mark.parametrize(
+        ("model_usage", "match"),
+        [
+            ({"version": 2, "complete": True, "calls": []}, r"model_usage\.version"),
+            ({"version": True, "complete": True, "calls": []}, r"model_usage\.version"),
+            ({"version": 1, "complete": "yes", "calls": []}, r"model_usage\.complete"),
+            (
+                {
+                    "version": 1,
+                    "complete": True,
+                    "calls": [
+                        {
+                            "call_id": "a",
+                            "provider": "openai",
+                            "model": "m",
+                            "input_tokens": 1,
+                            "output_tokens": 1,
+                            "cache_read_tokens": None,
+                        },
+                    ],
+                },
+                r"cache_read_tokens must not be null",
+            ),
+            (
+                {
+                    "version": 1,
+                    "complete": True,
+                    "calls": [
+                        {
+                            "call_id": "a",
+                            "provider": "openai",
+                            "model": "m",
+                            "input_tokens": 1,
+                            "output_tokens": 1,
+                            "cost_basis": None,
+                        },
+                    ],
+                },
+                r"cost_basis must not be null",
+            ),
+            (
+                {
+                    "version": 1,
+                    "complete": True,
+                    "calls": [
+                        {"call_id": "a", "provider": "openai", "model": "m", "input_tokens": 1},
+                    ],
+                },
+                r"model_usage\.calls\[0\]\.output_tokens",
+            ),
+            (
+                {
+                    "version": 1,
+                    "complete": True,
+                    "calls": [
+                        {
+                            "call_id": "a",
+                            "provider": "openai",
+                            "model": "m",
+                            "input_tokens": 1,
+                            "output_tokens": 1,
+                            "cache_read_tokens": 2,
+                        },
+                    ],
+                },
+                r"token subsets cannot exceed",
+            ),
+            (
+                {
+                    "version": 1,
+                    "complete": True,
+                    "calls": [
+                        {
+                            "call_id": "a",
+                            "provider": "openai",
+                            "model": "m",
+                            "input_tokens": 1,
+                            "output_tokens": 1,
+                            "cost_usd": 0.5,
+                        },
+                    ],
+                },
+                r"requires cost_basis and pricing_basis",
+            ),
+            (
+                {
+                    "version": 1,
+                    "complete": True,
+                    "calls": [
+                        {
+                            "call_id": "a",
+                            "provider": "openai",
+                            "model": "m",
+                            "input_tokens": 1,
+                            "output_tokens": 1,
+                        },
+                        {
+                            "call_id": "a",
+                            "provider": "openai",
+                            "model": "m",
+                            "input_tokens": 1,
+                            "output_tokens": 1,
+                        },
+                    ],
+                },
+                r"call_id must be unique",
+            ),
+        ],
+    )
+    def test_upload_predictions_rejects_invalid_model_usage(self, model_usage, match):
+        with (
+            AgentGymClient(api_key="ptc_test") as client,
+            pytest.raises(ValueError, match=match),
+        ):
+            client.upload_predictions(
+                BENCHMARK_ID,
+                SUBMISSION_ID,
+                [
+                    {
+                        "dataset_case_id": 1,
+                        "status": "succeeded",
+                        "output": "ok",
+                        "model_usage": model_usage,
+                    }
+                ],
+            )
+
+    def test_upload_predictions_rejects_token_usage_mismatch_with_complete_model_usage(self):
+        with (
+            AgentGymClient(api_key="ptc_test") as client,
+            pytest.raises(ValueError, match=r"token_usage totals must match complete model_usage"),
+        ):
+            client.upload_predictions(
+                BENCHMARK_ID,
+                SUBMISSION_ID,
+                [
+                    {
+                        "dataset_case_id": 1,
+                        "status": "succeeded",
+                        "output": "ok",
+                        "token_usage": {"prompt": 10, "completion": 5, "total": 15},
+                        "model_usage": {
+                            "version": 1,
+                            "complete": True,
+                            "calls": [
+                                {
+                                    "call_id": "a",
+                                    "provider": "openai",
+                                    "model": "m",
+                                    "input_tokens": 9,
+                                    "output_tokens": 5,
+                                }
+                            ],
+                        },
+                    }
+                ],
+            )
+
+    def test_upload_predictions_accepts_and_forwards_model_usage(self):
+        captured: dict[str, Any] = {}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            captured["body"] = json.loads(request.read())
+            return httpx.Response(200, json={"accepted": 1, "stored": 1})
+
+        with AgentGymClient(api_key="ptc_test") as client:
+            _replace_sync_api(client, handler)
+            client.upload_predictions(
+                BENCHMARK_ID,
+                SUBMISSION_ID,
+                [
+                    {
+                        "dataset_case_id": 1,
+                        "status": "succeeded",
+                        "output": "ok",
+                        "model_usage": {
+                            "version": 1,
+                            "complete": True,
+                            "calls": [
+                                {
+                                    "call_id": " response-1 ",
+                                    "provider": "openai",
+                                    "model": "gpt-5.6-luna",
+                                    "input_tokens": 1800,
+                                    "output_tokens": 950,
+                                    "cache_read_tokens": 500,
+                                    "cost_usd": 0.01,
+                                    "cost_basis": "measured",
+                                    "pricing_basis": "provider invoice",
+                                }
+                            ],
+                        },
+                    }
+                ],
+            )
+
+        call = captured["body"]["predictions"][0]["model_usage"]["calls"][0]
+        assert call["call_id"] == "response-1"
+        assert call["cache_read_tokens"] == 500
 
     def test_upload_predictions_uses_the_staged_batch_endpoint(self):
         def handler(request: httpx.Request) -> httpx.Response:
@@ -419,6 +620,41 @@ class TestResults:
             "parent_run_id": PARENT_RUN_ID,
             "candidate_run_id": CANDIDATE_RUN_ID,
         }
+
+    def test_result_inspection_exposes_safe_run_failure(self):
+        failure = {
+            "code": "verifier_tool_call_budget",
+            "message": "The verifier reached its tool-call limit before it could finish scoring.",
+        }
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path.endswith("/results"):
+                return httpx.Response(
+                    200, json={"run_id": RUN_ID, "error": failure["message"], "failure": failure}
+                )
+            if request.url.path.endswith("/case-results"):
+                return httpx.Response(
+                    200,
+                    json={
+                        "run_id": RUN_ID,
+                        "run_failure": failure,
+                        "data": [_case(CASE_ID)],
+                        "total": 1,
+                        "next_cursor": None,
+                    },
+                )
+            if "/case-results/" in request.url.path:
+                return httpx.Response(200, json={**_case(CASE_ID), "run_failure": failure})
+            return httpx.Response(404, json={"error": "not_found"})
+
+        with AgentGymClient(api_key="ptc_test") as client:
+            _replace_sync_api(client, handler)
+            summary = client.get_run_results(BENCHMARK_ID, RUN_ID)
+            assert summary["failure"] == failure
+            page = client.list_case_results(BENCHMARK_ID, RUN_ID)
+            assert page["run_failure"] == failure
+            detail = client.get_case_result(BENCHMARK_ID, RUN_ID, CASE_ID)
+            assert detail["run_failure"] == failure
 
     @pytest.mark.asyncio
     async def test_async_reevaluation_exposes_immutable_operation_id(self):

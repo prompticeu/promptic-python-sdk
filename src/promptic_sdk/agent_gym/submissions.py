@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
@@ -19,6 +20,8 @@ from promptic_sdk.agent_gym.models import (
     ManifestCase,
     ManifestInputFile,
     ManifestPage,
+    PredictionModelCall,
+    PredictionModelUsage,
     RevisionManifest,
     RevisionManifestPage,
     SubmitSubmissionRequest,
@@ -343,6 +346,124 @@ def normalize_variant_identity(value: VariantIdentity) -> VariantIdentity:
     return identity
 
 
+def _nonneg_int(value: Any, field_name: str, *, default: int | None = None) -> int:
+    """Validate a non-negative integer, optionally defaulting a missing value."""
+    if value is None and default is not None:
+        return default
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise ValueError(f"{field_name} must be a non-negative integer")
+    return value
+
+
+def _validate_model_call(call: Any, prefix: str) -> PredictionModelCall:
+    """Validate and copy one model-usage call entry."""
+    if not isinstance(call, Mapping):
+        raise ValueError(f"{prefix} must be an object")
+    normalized = cast(PredictionModelCall, dict(call))
+    for key in (
+        "cache_read_tokens",
+        "cache_creation_tokens",
+        "reasoning_tokens",
+        "cost_usd",
+        "cost_basis",
+        "pricing_basis",
+    ):
+        if call.get(key) is None and key in call:
+            raise ValueError(f"{prefix}.{key} must not be null")
+    for key, maximum in (("call_id", 200), ("provider", 100), ("model", 200)):
+        value = normalized.get(key)
+        if not isinstance(value, str):
+            raise ValueError(f"{prefix}.{key} must be a non-empty string")
+        normalized[key] = _bounded_string(
+            value, f"{prefix}.{key}", maximum, non_empty=True, trim=True
+        )
+    input_tokens = _nonneg_int(normalized.get("input_tokens"), f"{prefix}.input_tokens")
+    output_tokens = _nonneg_int(normalized.get("output_tokens"), f"{prefix}.output_tokens")
+    cache_read = _nonneg_int(
+        normalized.get("cache_read_tokens"), f"{prefix}.cache_read_tokens", default=0
+    )
+    cache_creation = _nonneg_int(
+        normalized.get("cache_creation_tokens"), f"{prefix}.cache_creation_tokens", default=0
+    )
+    reasoning = _nonneg_int(
+        normalized.get("reasoning_tokens"), f"{prefix}.reasoning_tokens", default=0
+    )
+    if cache_read + cache_creation > input_tokens or reasoning > output_tokens:
+        raise ValueError(f"{prefix} token subsets cannot exceed input/output totals")
+    cost = normalized.get("cost_usd")
+    if cost is not None:
+        if (
+            isinstance(cost, bool)
+            or not isinstance(cost, (int, float))
+            or not math.isfinite(cost)
+            or cost < 0
+        ):
+            raise ValueError(f"{prefix}.cost_usd must be a non-negative finite number")
+        if normalized.get("cost_basis") is None or normalized.get("pricing_basis") is None:
+            raise ValueError(f"{prefix}.cost_usd requires cost_basis and pricing_basis")
+    basis = normalized.get("cost_basis")
+    if basis is not None and basis not in {"measured", "estimated"}:
+        raise ValueError(f"{prefix}.cost_basis must be 'measured' or 'estimated'")
+    pricing = normalized.get("pricing_basis")
+    if pricing is not None:
+        if not isinstance(pricing, str):
+            raise ValueError(f"{prefix}.pricing_basis must be a string")
+        normalized["pricing_basis"] = _bounded_string(
+            pricing, f"{prefix}.pricing_basis", 500, non_empty=True, trim=True
+        )
+    return normalized
+
+
+def _validate_model_usage(usage: Any, prefix: str) -> PredictionModelUsage:
+    """Validate and copy one prediction's per-call model usage."""
+    if not isinstance(usage, Mapping):
+        raise ValueError(f"{prefix} must be an object")
+    version = usage.get("version")
+    if isinstance(version, bool) or version != 1:
+        raise ValueError(f"{prefix}.version must be 1")
+    if not isinstance(usage.get("complete"), bool):
+        raise ValueError(f"{prefix}.complete must be a boolean")
+    calls = usage.get("calls")
+    if not isinstance(calls, Sequence) or isinstance(calls, (str, bytes)):
+        raise ValueError(f"{prefix}.calls must be a list of model calls")
+    if len(calls) > 1000:
+        raise ValueError(f"{prefix}.calls must contain at most 1000 model calls")
+    normalized_calls = [
+        _validate_model_call(call, f"{prefix}.calls[{index}]") for index, call in enumerate(calls)
+    ]
+    call_ids = [call["call_id"] for call in normalized_calls]
+    if len(call_ids) != len(set(call_ids)):
+        raise ValueError(f"{prefix}.calls call_id must be unique within a prediction")
+    return cast(
+        PredictionModelUsage,
+        {"version": 1, "complete": usage["complete"], "calls": normalized_calls},
+    )
+
+
+def _validate_prediction_usage(result: ExternalPrediction, prefix: str) -> None:
+    """Validate a prediction's token and per-call model usage in place."""
+    usage = result.get("token_usage")
+    if usage is not None:
+        for key in ("prompt", "completion", "total"):
+            value = usage.get(key)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError(f"{prefix}.token_usage.{key} must be a non-negative integer")
+    model_usage = result.get("model_usage")
+    if model_usage is None:
+        return
+    normalized_usage = _validate_model_usage(model_usage, f"{prefix}.model_usage")
+    result["model_usage"] = normalized_usage
+    if normalized_usage["complete"] and usage is not None:
+        input_total = sum(call["input_tokens"] for call in normalized_usage["calls"])
+        output_total = sum(call["output_tokens"] for call in normalized_usage["calls"])
+        if (
+            usage["prompt"] != input_total
+            or usage["completion"] != output_total
+            or usage["total"] != input_total + output_total
+        ):
+            raise ValueError(f"{prefix}.token_usage totals must match complete model_usage")
+
+
 def normalize_prediction(prediction: ExternalPrediction, index: int = 0) -> ExternalPrediction:
     """Validate and copy one terminal prediction."""
     result = cast(ExternalPrediction, dict(prediction))
@@ -375,12 +496,7 @@ def normalize_prediction(prediction: ExternalPrediction, index: int = 0) -> Exte
     for key in ("executor_id", "executor_version"):
         if key in result:
             _bounded_string(result[key], f"{prefix}.{key}", 200, non_empty=True)
-    usage = result.get("token_usage")
-    if usage is not None:
-        for key in ("prompt", "completion", "total"):
-            value = usage.get(key)
-            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
-                raise ValueError(f"{prefix}.token_usage.{key} must be a non-negative integer")
+    _validate_prediction_usage(result, prefix)
     latency = result.get("latency_ms")
     if latency is not None and (
         isinstance(latency, bool) or not isinstance(latency, int) or latency < 0

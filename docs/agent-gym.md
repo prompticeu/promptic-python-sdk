@@ -119,8 +119,9 @@ Files can also be nested directly in schema-shaped `input` or `output` mappings.
 kinds are case inputs, submitted output, expected behavior, expected output, and execution trace.
 Submitted output includes submitted artifacts, while expected output includes private reference
 files. The default selects every kind except execution trace. The public contract has no required
-evidence setting. `InvestigationBudget.max_steps` defaults to 20 and accepts any integer of at least
-one; higher values, including values above 20, round-trip unchanged.
+evidence setting. `InvestigationBudget.max_steps` defaults to 50 and accepts any integer of at least
+one; other values round-trip unchanged. Leaving the budget unset omits it from the request so the
+platform applies its default of 50 investigation steps.
 
 The SDK sends instructions, the fixed metrics, selected evidence, an optional model, and a custom
 step budget. The platform owns the verifier harness and runtime: shell and image-inspection
@@ -468,6 +469,51 @@ If reporting fails (including offline clients or older servers), the original ex
 available and `submission_failure_reported` is `False`. The server may still show an unfinished
 upload until expiry. `best_effort` and `disabled` trace policies retain their existing behavior.
 
+## Model usage and cost evidence
+
+The platform's **Business Impact** view prices each variant from the model usage behind its
+predictions. There are two ways to supply that evidence, and an explicit report always takes
+precedence over linked traces:
+
+- **Prediction-linked traces.** When `promptic_sdk.init()` has configured tracing and each
+  model span carries a provider, model, and input/output token counts, linking a prediction's
+  execution trace lets the platform estimate cost automatically. Use a dedicated trace per
+  prediction; a trace shared by multiple predictions in the same run cannot establish their
+  individual costs. Set the boolean `promptic.usage.complete` resource/span attribute to `False`
+  when tracing is sampled or usage is known to be missing, and set `promptic.usage.purpose` to
+  `optimization` or `evaluation` on spans that should be excluded from prediction cost.
+- **Explicit `model_usage`.** When you do not send traces, set
+  `AgentGymCaseResult.model_usage` (or the `model_usage` field on an `ExternalPrediction`) to a
+  per-call report:
+
+  ```python
+  result = AgentGymCaseResult.succeeded(output)
+  result.model_usage = {
+      "version": 1,
+      "complete": True,
+      "calls": [
+          {
+              "call_id": "response-1",
+              "provider": "openai",
+              "model": "gpt-5.6-luna",
+              "input_tokens": 1800,
+              "output_tokens": 950,
+              "cache_read_tokens": 500,
+          }
+      ],
+  }
+  return result
+  ```
+
+  Include every model call made to produce the prediction, including retries, embeddings, and
+  subagents; `call_id` must be unique within the prediction. Input and output counts already
+  include their cache and reasoning subsets — do not add those subsets to the totals again. For a
+  provider-reported cost, include `cost_usd` together with `cost_basis` (`"measured"` or
+  `"estimated"`) and a `pricing_basis` describing the source. Set `complete` to `False` when any
+  calls or usage are missing; a complete empty call list reports that no models were used. When
+  `complete` is `True` and `token_usage` is also supplied, its `prompt`/`completion`/`total` must
+  equal the summed call tokens. These costs are current-price estimates, not provider invoices.
+
 ## Isolated untrusted execution
 
 Never pass platform or provider credentials into generated, third-party, or otherwise untrusted
@@ -564,8 +610,10 @@ unavailable; it must not be interpreted as complete coverage.
 failed, skipped, and insufficient-evidence outcomes. Verifier metrics appear as independent
 evaluator results with `source_evaluator_id` and `metric_key`; use those fields rather than parsing
 the opaque evaluator-result `id`. Per-field means declare a `succeeded_only` basis and therefore do
-not include the zero-filled failures used by official aggregate scores. Explicit required-evidence
-precondition failures are excluded from the affected evaluator/metric's denominator.
+not include the zero-filled failures used by official aggregate scores. A `failed` evaluation that
+could not be scored is excluded from the affected evaluator/metric's denominator and counted as
+`failed` in `evaluation_coverage`. A failed prediction or an `insufficient_evidence` result counts
+as zero.
 
 For comparisons, read `summary.overall_score_delta` from `compare_runs()`:
 
@@ -597,6 +645,15 @@ The SDK passes response JSON through and does not translate between API versions
 This changes aggregation semantics for callers that previously used the case mean, so it can change
 the returned value as well as the field name. The evaluator, field, and case breakdowns remain
 available. Case-level `overall_score` retains its existing meaning.
+
+When a run fails or cannot be scored, `get_run_results()` returns a `failure` object with a
+stable `code` and a readable `message`; otherwise `failure` is `None`. For example,
+`verifier_tool_call_budget` means the verifier reached its tool-call limit before it finished
+scoring. The same summary is exposed as `run_failure` on the `list_case_results()` page and the
+`get_case_result()` detail, and as `run["failure"]` on `get_submission_status()`.
+`iter_case_results()` yields individual case results only, so read `run_failure` from a
+`list_case_results()` page or `get_case_result()`. These fields never contain raw provider or
+verifier exception text; per-case `error` messages are sanitized the same way.
 
 ## Artifact download safety
 

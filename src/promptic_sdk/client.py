@@ -600,7 +600,7 @@ class PrompticClient:
         Accepts keyword arguments matching experiment fields:
         name, description, targetModel, provider, taskType, optimizer,
         promptFormat, initialPromptMessages, hyperparameters, initialPredictionModelSchema.
-        ``optimization_guidance`` replaces this experiment's rules and locks;
+        ``optimization_guidance`` replaces this experiment's rules;
         pass ``{}`` to clear them. Inherited component rules remain server-managed.
         """
         if optimization_guidance is not None:
@@ -629,12 +629,15 @@ class PrompticClient:
         return self._post(f"/experiments/{experiment_id}/cancel")
 
     def start_experiment(self, experiment_id: str) -> ExperimentStarted:
-        """Start a pending experiment in its configured evaluation or optimization mode.
+        """Start a pending or failed experiment in its configured evaluation or optimization mode.
+
+        Starting a failed experiment runs it again.
 
         Raises:
-            PrompticAPIError: ``402`` when platform billing is enabled and the
-                AI Application's organization has no active subscription and payment
-                method, or is blocked by the free-tier limit.
+            PrompticAPIError: ``409`` when the experiment is in a state other
+                than pending or failed. ``402`` when platform billing is enabled
+                and the AI Application's organization has no active subscription
+                and payment method, or is blocked by the free-tier limit.
         """
         return self._post(f"/experiments/{experiment_id}/start")
 
@@ -1253,12 +1256,15 @@ class AsyncPrompticClient:
         return await self._post(f"/experiments/{experiment_id}/cancel")
 
     async def start_experiment(self, experiment_id: str) -> ExperimentStarted:
-        """Start a pending experiment in its configured evaluation or optimization mode.
+        """Start a pending or failed experiment in its configured evaluation or optimization mode.
+
+        Starting a failed experiment runs it again.
 
         Raises:
-            PrompticAPIError: ``402`` when platform billing is enabled and the
-                AI Application's organization has no active subscription and payment
-                method, or is blocked by the free-tier limit.
+            PrompticAPIError: ``409`` when the experiment is in a state other
+                than pending or failed. ``402`` when platform billing is enabled
+                and the AI Application's organization has no active subscription
+                and payment method, or is blocked by the free-tier limit.
         """
         return await self._post(f"/experiments/{experiment_id}/start")
 

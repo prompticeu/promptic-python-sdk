@@ -23,6 +23,7 @@ from promptic_sdk.agent_gym import (
     AsyncExternalSubmissionSession,
     BenchmarkCase,
     BenchmarkCaseResult,
+    BenchmarkCaseResultDetail,
     BenchmarkCaseResultPage,
     BenchmarkDefinition,
     BenchmarkEvaluationCoverage,
@@ -30,6 +31,7 @@ from promptic_sdk.agent_gym import (
     BenchmarkRevision,
     BenchmarkRevisionDraft,
     BenchmarkRunComparison,
+    BenchmarkRunFailure,
     BenchmarkRunResults,
     BenchmarkSchemaConflict,
     BenchmarkScoreStatusCounts,
@@ -145,7 +147,7 @@ from promptic_sdk.tracing import (
     init,
 )
 
-__version__ = "1.10.0"
+__version__ = "1.11.0"
 __all__ = [
     "AgentGymOptimizationRuns",
     "AsyncAgentGymOptimizationRuns",
@@ -182,6 +184,7 @@ __all__ = [
     "CreatedBenchmarkCase",
     "DownloadedBenchmarkDataset",
     "BenchmarkCaseResult",
+    "BenchmarkCaseResultDetail",
     "BenchmarkCaseResultPage",
     "BenchmarkEvaluationCoverage",
     "BenchmarkDefinition",
@@ -191,6 +194,7 @@ __all__ = [
     "BenchmarkRevision",
     "BenchmarkRevisionDraft",
     "BenchmarkRunComparison",
+    "BenchmarkRunFailure",
     "BenchmarkRunResults",
     "BenchmarkScoreStatusCounts",
     "BenchmarkSchemaConflict",

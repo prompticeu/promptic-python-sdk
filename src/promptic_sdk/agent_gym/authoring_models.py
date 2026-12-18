@@ -123,9 +123,13 @@ class EvidencePolicy:
 
 @dataclass(frozen=True)
 class InvestigationBudget:
-    """Semantic investigation limit for an Agent verifier."""
+    """Semantic investigation limit for an Agent verifier.
 
-    max_steps: int = 20
+    ``max_steps`` defaults to 50, the platform's default number of investigation
+    steps. Any other value is sent to the platform unchanged.
+    """
+
+    max_steps: int = 50
 
     def __post_init__(self) -> None:
         """Validate the platform-supported investigation range."""

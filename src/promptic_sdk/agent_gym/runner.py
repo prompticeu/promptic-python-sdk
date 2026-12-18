@@ -34,6 +34,7 @@ from promptic_sdk.agent_gym.models import (
     ExternalPrediction,
     ExternalPredictionStatus,
     ExternalTaskSnapshot,
+    PredictionModelUsage,
     SubmissionStatus,
     TokenUsage,
     VariantIdentity,
@@ -94,6 +95,7 @@ class AgentGymCaseResult(Generic[StructuredOutputT]):
     executor_id: str | None = None
     executor_version: str | None = None
     token_usage: TokenUsage | None = None
+    model_usage: PredictionModelUsage | None = None
     latency_ms: int | None = None
     started_at: str | None = None
     completed_at: str | None = None
@@ -477,6 +479,8 @@ def prediction_from_result(
             prediction[key] = value
     if result.token_usage is not None:
         prediction["token_usage"] = result.token_usage
+    if result.model_usage is not None:
+        prediction["model_usage"] = result.model_usage
     if result.diagnostics is not None:
         prediction["diagnostics"] = result.diagnostics
     refs: ExecutionRefs = {}

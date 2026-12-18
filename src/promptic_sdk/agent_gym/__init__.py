@@ -51,9 +51,11 @@ from promptic_sdk.agent_gym.client import (
 )
 from promptic_sdk.agent_gym.models import (
     BenchmarkCaseResult,
+    BenchmarkCaseResultDetail,
     BenchmarkCaseResultPage,
     BenchmarkEvaluationCoverage,
     BenchmarkRunComparison,
+    BenchmarkRunFailure,
     BenchmarkRunResults,
     BenchmarkScoreStatusCounts,
     CaseResultSort,
@@ -150,6 +152,7 @@ __all__ = [
     "CreatedBenchmarkCase",
     "DownloadedBenchmarkDataset",
     "BenchmarkCaseResult",
+    "BenchmarkCaseResultDetail",
     "BenchmarkCaseResultPage",
     "BenchmarkEvaluationCoverage",
     "BenchmarkDefinition",
@@ -159,6 +162,7 @@ __all__ = [
     "BenchmarkRevision",
     "BenchmarkRevisionDraft",
     "BenchmarkRunComparison",
+    "BenchmarkRunFailure",
     "BenchmarkRunResults",
     "BenchmarkScoreStatusCounts",
     "BenchmarkSchemaConflict",

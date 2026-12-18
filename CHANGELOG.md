@@ -1,5 +1,23 @@
 # Changelog
 
+## v1.11.0 (2026-12-11)
+
+## Features
+
+- Added platform as a supported model provider.
+- Added failure summaries to agent gym result models.
+- Added per-call model usage details to prediction results.
+
+## Bug Fixes
+
+- Set the agent gym investigation budget to the platform default of 50.
+- Replaced retiring GPT-4.1 models in examples and CLI help.
+
+## Improvements
+
+- Synchronized the client contracts for experiment start and retry scoring.
+
+
 ## v1.10.0 (2026-12-08)
 
 ## Features

@@ -11,7 +11,7 @@ from typing_extensions import TypedDict
 ExperimentStatus = Literal[
     "pending", "scheduled", "running", "canceling", "canceled", "completed", "failed"
 ]
-ModelProvider = Literal["openai", "openrouter", "custom", "google"]
+ModelProvider = Literal["openai", "openrouter", "custom", "google", "platform"]
 OptimizerType = Literal["promptic", "prompticV2", "miproV2", "bootstrapFewShot", "gepa"]
 TaskType = Literal["classification", "textGeneration", "structuredOutput", "toolSelection"]
 PromptExperimentTaskType = Literal["classification", "textGeneration", "structuredOutput"]

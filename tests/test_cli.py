@@ -810,7 +810,7 @@ class TestExperimentsCommands:
                     "--component-id",
                     "component-id",
                     "--target-model",
-                    "gpt-4.1-nano",
+                    "gpt-5.6-luna",
                     "--task-type",
                     "structuredOutput",
                     "--initial-prompt",
@@ -828,7 +828,7 @@ class TestExperimentsCommands:
         client = patched.return_value
         client.create_experiment.assert_called_once_with(
             ai_component_id="component-id",
-            target_model="gpt-4.1-nano",
+            target_model="gpt-5.6-luna",
             task_type="structuredOutput",
             initial_prompt="Classify {message}",
             name=None,
@@ -850,7 +850,7 @@ class TestExperimentsCommands:
                     "--component-id",
                     "component-id",
                     "--target-model",
-                    "gpt-4.1-nano",
+                    "gpt-5.6-luna",
                     "--task-type",
                     "structuredOutput",
                     "--initial-prompt",
@@ -944,7 +944,7 @@ class TestExperimentsCommands:
             "id": "tool-exp-id",
             "name": "Tool routing",
             "experimentStatus": "pending",
-            "targetModel": "gpt-4.1-nano",
+            "targetModel": "gpt-5.6-luna",
         }
 
         with (
@@ -965,7 +965,7 @@ class TestExperimentsCommands:
                     "--test-cases",
                     str(cases_file),
                     "--target-model",
-                    "gpt-4.1-nano",
+                    "gpt-5.6-luna",
                     "--system-prompt",
                     "Choose carefully.",
                     "--optimize-system-prompt",
@@ -984,7 +984,7 @@ class TestExperimentsCommands:
             "component-id",
             tools=[{"name": "search", "description": "Search documents"}],
             test_cases=[{"query": "Find the invoice", "expected_tool": "search"}],
-            target_model="gpt-4.1-nano",
+            target_model="gpt-5.6-luna",
             tool_source="manual",
             system_prompt="Choose carefully.",
             optimize_system_prompt=True,
