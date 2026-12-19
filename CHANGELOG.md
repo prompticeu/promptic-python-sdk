@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.12.0 (2026-12-19)
+
+## Features
+
+- Follow the model gateway release with support for error codes, custom providers, and stop reasons.
+
+
 ## v1.11.0 (2026-12-11)
 
 ## Features

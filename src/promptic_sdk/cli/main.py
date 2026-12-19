@@ -87,12 +87,11 @@ def main() -> None:
             print(
                 json.dumps(
                     {
-                        "error": getattr(
-                            exc,
-                            "code",
+                        "error": getattr(exc, "code", None)
+                        or (
                             "invalid_configuration"
                             if isinstance(exc, ValueError)
-                            else "request_failed",
+                            else "request_failed"
                         ),
                         "message": message,
                         "status_code": getattr(exc, "status_code", None),

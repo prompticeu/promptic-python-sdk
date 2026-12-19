@@ -79,7 +79,9 @@ from promptic_sdk.models import (
     AgentGymCodeFunctionTestRow,
     AIApplication,
     AvailableModel,
+    AvailableModelCapabilities,
     AvailableModelList,
+    AvailableModelPricing,
     CodeFunctionConfig,
     CodeFunctionRowContract,
     CodeFunctionTestRow,
@@ -147,7 +149,7 @@ from promptic_sdk.tracing import (
     init,
 )
 
-__version__ = "1.11.0"
+__version__ = "1.12.0"
 __all__ = [
     "AgentGymOptimizationRuns",
     "AsyncAgentGymOptimizationRuns",
@@ -234,7 +236,9 @@ __all__ = [
     # Models
     "AIApplication",
     "AvailableModel",
+    "AvailableModelCapabilities",
     "AvailableModelList",
+    "AvailableModelPricing",
     "Component",
     "OptimizationBrief",
     "OptimizationGuidance",

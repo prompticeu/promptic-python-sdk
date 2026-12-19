@@ -68,10 +68,40 @@ class _AvailableModelRequired(TypedDict):
     judgeEligible: bool
 
 
+class AvailableModelPricing(TypedDict, total=False):
+    """List price of a model in USD per token; the platform's price, not your bill."""
+
+    currency: str
+    inputToken: float | None
+    outputToken: float | None
+    cacheReadCost: float | None
+    cacheWriteCost: float | None
+    source: str
+    tiered: bool
+    variesByProvider: bool
+
+
+class AvailableModelCapabilities(TypedDict, total=False):
+    """What is known about a model; ``None`` means unknown, not unsupported."""
+
+    source: str
+    contextTokens: int | None
+    maxOutputTokens: int | None
+    features: list[str] | None
+    inputModalities: list[str] | None
+    outputModalities: list[str] | None
+    tools: bool | None
+    vision: bool | None
+    reasoning: bool | None
+
+
 class AvailableModel(_AvailableModelRequired, total=False):
     """Model available to the authenticated AI Application."""
 
     region: Literal["eu", "us", "global"]
+    credentialMode: Literal["platform", "byok"]
+    pricing: AvailableModelPricing | None
+    capabilities: AvailableModelCapabilities
 
 
 class AvailableModelList(TypedDict):

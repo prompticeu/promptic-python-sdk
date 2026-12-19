@@ -5,7 +5,7 @@ import json
 import httpx
 import pytest
 
-from promptic_sdk.client import AsyncPrompticClient, PrompticClient
+from promptic_sdk.client import AsyncPrompticClient, PrompticAPIError, PrompticClient
 from promptic_sdk.models import DatasetCaseCreate, Iteration, ToolSelectionTool
 
 
@@ -810,3 +810,89 @@ async def test_async_create_experiment_sends_named_inputs(monkeypatch):
         assert (await client.create_experiment("comp", "gpt-5.6-luna", input_variables=variables))[
             "id"
         ] == "exp"
+
+
+def test_create_experiment_sends_the_custom_provider(monkeypatch):
+    monkeypatch.setenv("PROMPTIC_API_KEY", "pk_test")
+    with PrompticClient() as client:
+
+        def handler(request):
+            body = json.loads(request.content)
+            assert body["provider"] == "custom"
+            assert body["customProviderId"] == "provider-id"
+            return httpx.Response(201, json={"id": "exp"})
+
+        client._client = httpx.Client(
+            transport=httpx.MockTransport(handler), base_url="https://promptic.eu/api/v1"
+        )
+        created = client.create_experiment(
+            "comp", "my-model", provider="custom", custom_provider_id="provider-id"
+        )
+        assert created["id"] == "exp"
+
+
+@pytest.mark.asyncio
+async def test_async_create_experiment_sends_the_custom_provider(monkeypatch):
+    monkeypatch.setenv("PROMPTIC_API_KEY", "pk_test")
+    async with AsyncPrompticClient() as client:
+
+        async def handler(request):
+            assert json.loads(request.content)["customProviderId"] == "provider-id"
+            return httpx.Response(201, json={"id": "exp"})
+
+        client._client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler), base_url="https://promptic.eu/api/v1"
+        )
+        created = await client.create_experiment(
+            "comp", "my-model", provider="custom", custom_provider_id="provider-id"
+        )
+        assert created["id"] == "exp"
+
+
+def test_api_error_carries_the_code_of_the_answer(monkeypatch):
+    monkeypatch.setenv("PROMPTIC_API_KEY", "pk_test")
+    with PrompticClient() as client:
+        client._client = httpx.Client(
+            transport=httpx.MockTransport(
+                lambda _request: httpx.Response(
+                    409,
+                    json={"error": "The model x is not available.", "code": "model_unavailable"},
+                )
+            ),
+            base_url="https://promptic.eu/api/v1",
+        )
+        with pytest.raises(PrompticAPIError) as error:
+            client.start_experiment("exp")
+    assert error.value.status_code == 409
+    assert error.value.code == "model_unavailable"
+    assert error.value.message == "The model x is not available."
+
+
+@pytest.mark.asyncio
+async def test_async_api_error_carries_the_code_of_the_answer(monkeypatch):
+    monkeypatch.setenv("PROMPTIC_API_KEY", "pk_test")
+    async with AsyncPrompticClient() as client:
+        client._client = httpx.AsyncClient(
+            transport=httpx.MockTransport(
+                lambda _request: httpx.Response(
+                    503, json={"error": "Try again.", "code": "model_catalog_unavailable"}
+                )
+            ),
+            base_url="https://promptic.eu/api/v1",
+        )
+        with pytest.raises(PrompticAPIError) as error:
+            await client.start_experiment("exp")
+    assert error.value.code == "model_catalog_unavailable"
+
+
+def test_api_error_without_a_code_or_a_json_body(monkeypatch):
+    monkeypatch.setenv("PROMPTIC_API_KEY", "pk_test")
+    with PrompticClient() as client:
+        client._client = httpx.Client(
+            transport=httpx.MockTransport(lambda _request: httpx.Response(502, text="Bad gateway")),
+            base_url="https://promptic.eu/api/v1",
+        )
+        with pytest.raises(PrompticAPIError) as error:
+            client.start_experiment("exp")
+    assert error.value.code is None
+    assert error.value.message == "Bad gateway"

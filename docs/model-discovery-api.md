@@ -32,11 +32,25 @@ Response:
       "provider": "<provider display name>",
       "group": "openai",
       "region": "eu",
-      "judgeEligible": true
+      "judgeEligible": true,
+      "credentialMode": "platform",
+      "pricing": { "currency": "USD", "inputToken": 0.000002, "outputToken": 0.00001 },
+      "capabilities": { "contextTokens": 400000, "tools": true, "vision": true }
     }
   ]
 }
 ```
+
+`credentialMode` is `platform` when Promptic's credentials make the call and the
+usage is billed by Promptic, and `byok` when your own key or custom model
+provider makes it. `pricing` is the model's list price in USD per token, or
+`null` when Promptic does not price it (a custom model provider). In
+`capabilities`, `null` means unknown, not unsupported.
+
+The `id` of a `platform` model has the form `platform:<region>:<model>` and the
+`id` of a `custom` model the form `custom:<provider ID>:<model>`. To create a
+prompt experiment on a custom model provider, pass `provider="custom"`, the
+provider ID as `custom_provider_id` and the model name as `target_model`.
 
 `data` contains only models available to the AI Application. IDs must be the
 exact values accepted in model configuration. `group` is one of `openai`,

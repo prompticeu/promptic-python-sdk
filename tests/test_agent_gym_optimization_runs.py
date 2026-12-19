@@ -81,7 +81,7 @@ def _best_state() -> dict[str, Any]:
             "combined_score": 0.82,
             "n_observations": 12,
         },
-        "stop_reason": "budget_exhausted",
+        "stop_reason": "iterations_completed",
     }
 
 
@@ -1086,3 +1086,14 @@ class TestCli:
         assert error["error"] == "spend_budget_below_minimum"
         assert error["status_code"] == 409
         assert error["details"] == {"minimumCents": 250, "currency": "eur"}
+
+
+def test_stop_reasons_cover_a_run_that_finished_every_iteration() -> None:
+    from typing import get_args
+
+    from promptic_sdk.agent_gym.optimization_models import OptimizationRunStopReason
+
+    reasons = get_args(OptimizationRunStopReason)
+    # The server reports ``iterations_completed``; older runs still carry ``budget_exhausted``.
+    assert "iterations_completed" in reasons
+    assert "budget_exhausted" in reasons

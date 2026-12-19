@@ -80,13 +80,30 @@ class PrompticAPIError(Exception):
     Attributes:
         status_code: HTTP status code.
         message: Error message from the server.
+        code: Machine-readable error code from the server, such as
+            ``model_unavailable``, or ``None`` when the answer has none.
     """
 
-    def __init__(self, status_code: int, message: str) -> None:
-        """Initialize with status code and message."""
+    def __init__(self, status_code: int, message: str, code: str | None = None) -> None:
+        """Initialize with status code, message and the server's error code."""
         self.status_code = status_code
         self.message = message
+        self.code = code
         super().__init__(f"[{status_code}] {message}")
+
+
+def _api_error(resp: httpx.Response) -> PrompticAPIError:
+    """Build the error for a failed response from its JSON ``error`` and ``code``."""
+    message: Any = resp.text
+    code: Any = None
+    try:
+        body = resp.json()
+    except Exception:  # noqa: BLE001
+        body = None
+    if isinstance(body, dict):
+        message = body.get("error", resp.text)
+        code = body.get("code")
+    return PrompticAPIError(resp.status_code, message, code if isinstance(code, str) else None)
 
 
 def _normalize_tool_selection_tool(tool: ToolSelectionTool) -> dict[str, Any]:
@@ -306,12 +323,7 @@ class PrompticClient:
         """Send a request and return parsed JSON (or None for 204)."""
         resp = self._client.request(method, path, params=params, json=json)
         if resp.status_code >= 400:
-            try:
-                body = resp.json()
-                message = body.get("error", resp.text)
-            except Exception:
-                message = resp.text
-            raise PrompticAPIError(resp.status_code, message)
+            raise _api_error(resp)
         if resp.status_code == 204:
             return None
         return resp.json()
@@ -322,12 +334,7 @@ class PrompticClient:
     def _get_bytes(self, path: str, *, params: dict[str, Any] | None = None) -> bytes:
         resp = self._client.request("GET", path, params=params, follow_redirects=True)
         if resp.status_code >= 400:
-            try:
-                body = resp.json()
-                message = body.get("error", resp.text)
-            except Exception:
-                message = resp.text
-            raise PrompticAPIError(resp.status_code, message)
+            raise _api_error(resp)
         return resp.content
 
     def _post(self, path: str, *, json: Any = None) -> Any:
@@ -468,6 +475,7 @@ class PrompticClient:
         name: str | None = None,
         description: str | None = None,
         provider: str = "openai",
+        custom_provider_id: str | None = None,
         optimizer: str = "prompticV2",
         hyperparameters: dict[str, Any] | None = None,
         initial_prediction_model_schema: dict[str, Any] | None = None,
@@ -484,6 +492,10 @@ class PrompticClient:
         an explicit nonzero epochs value conflicts with evaluation_only=True.
         Supply prompt_format="multi_message" and initial_prompt_messages to
         preserve an ordered chat template. Call start_experiment separately.
+
+        To run on a custom model provider of the AI Application, pass
+        provider="custom", the provider's ID as custom_provider_id, and one of
+        the provider's model names as target_model.
         """
         hyperparameters = _prompt_hyperparameters(hyperparameters, evaluation_only)
         if initial_prompt is not None and initial_prompt_messages is not None:
@@ -495,6 +507,8 @@ class PrompticClient:
             "provider": provider,
             "optimizer": optimizer,
         }
+        if custom_provider_id is not None:
+            body["customProviderId"] = custom_provider_id
         if optimization_guidance is not None:
             body["optimizationGuidance"] = optimization_guidance
         if initial_prompt is not None:
@@ -635,7 +649,12 @@ class PrompticClient:
 
         Raises:
             PrompticAPIError: ``409`` when the experiment is in a state other
-                than pending or failed. ``402`` when platform billing is enabled
+                than pending or failed, or, with the code ``model_unavailable``,
+                when one of its models is not available or has no price (the
+                message names the model; nothing starts and nothing is charged).
+                ``503`` with the code ``model_catalog_unavailable`` when the
+                models cannot be checked right now; retry after a few minutes.
+                ``402`` when platform billing is enabled
                 and the AI Application's organization has no active subscription
                 and payment method, or is blocked by the free-tier limit.
         """
@@ -949,12 +968,7 @@ class AsyncPrompticClient:
         """Send a request and return parsed JSON (or None for 204)."""
         resp = await self._client.request(method, path, params=params, json=json)
         if resp.status_code >= 400:
-            try:
-                body = resp.json()
-                message = body.get("error", resp.text)
-            except Exception:
-                message = resp.text
-            raise PrompticAPIError(resp.status_code, message)
+            raise _api_error(resp)
         if resp.status_code == 204:
             return None
         return resp.json()
@@ -965,12 +979,7 @@ class AsyncPrompticClient:
     async def _get_bytes(self, path: str, *, params: dict[str, Any] | None = None) -> bytes:
         resp = await self._client.request("GET", path, params=params, follow_redirects=True)
         if resp.status_code >= 400:
-            try:
-                body = resp.json()
-                message = body.get("error", resp.text)
-            except Exception:
-                message = resp.text
-            raise PrompticAPIError(resp.status_code, message)
+            raise _api_error(resp)
         return resp.content
 
     async def _post(self, path: str, *, json: Any = None) -> Any:
@@ -1102,6 +1111,7 @@ class AsyncPrompticClient:
         name: str | None = None,
         description: str | None = None,
         provider: str = "openai",
+        custom_provider_id: str | None = None,
         optimizer: str = "prompticV2",
         hyperparameters: dict[str, Any] | None = None,
         initial_prediction_model_schema: dict[str, Any] | None = None,
@@ -1118,6 +1128,10 @@ class AsyncPrompticClient:
         an explicit nonzero epochs value conflicts with evaluation_only=True.
         Supply prompt_format="multi_message" and initial_prompt_messages to
         preserve an ordered chat template. Call start_experiment separately.
+
+        To run on a custom model provider of the AI Application, pass
+        provider="custom", the provider's ID as custom_provider_id, and one of
+        the provider's model names as target_model.
         """
         hyperparameters = _prompt_hyperparameters(hyperparameters, evaluation_only)
         if initial_prompt is not None and initial_prompt_messages is not None:
@@ -1129,6 +1143,8 @@ class AsyncPrompticClient:
             "provider": provider,
             "optimizer": optimizer,
         }
+        if custom_provider_id is not None:
+            body["customProviderId"] = custom_provider_id
         if optimization_guidance is not None:
             body["optimizationGuidance"] = optimization_guidance
         if initial_prompt is not None:
@@ -1262,7 +1278,12 @@ class AsyncPrompticClient:
 
         Raises:
             PrompticAPIError: ``409`` when the experiment is in a state other
-                than pending or failed. ``402`` when platform billing is enabled
+                than pending or failed, or, with the code ``model_unavailable``,
+                when one of its models is not available or has no price (the
+                message names the model; nothing starts and nothing is charged).
+                ``503`` with the code ``model_catalog_unavailable`` when the
+                models cannot be checked right now; retry after a few minutes.
+                ``402`` when platform billing is enabled
                 and the AI Application's organization has no active subscription
                 and payment method, or is blocked by the free-tier limit.
         """

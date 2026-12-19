@@ -104,6 +104,21 @@ rejects unknown settings.
   variant with `bundle_name`, `bundle_version`, and `combined_score`), `stop_reason`,
   `stop_requested`, `judge_models`, and the pinned `execution_environment`.
 - `error`: `None`, or `{"code", "message"}` with a stable failure code.
+
+`state["stop_reason"]` is `None` while the run is active. Afterwards it is one of:
+
+| `stop_reason`            | Meaning                                                              |
+| ------------------------ | -------------------------------------------------------------------- |
+| `iterations_completed`   | The run finished every planned iteration.                            |
+| `target_score_reached`   | Stopped early: the target score was reached.                         |
+| `no_improvement`         | Stopped early: the latest iteration did not beat the previous best.  |
+| `no_scoreable_winners`   | No variant of the latest iteration could be scored.                  |
+| `user_requested`         | Stopped on request.                                                  |
+| `spend_budget_exhausted` | The run reached `max_spend_cents`. See [Budgets](#budgets).          |
+| `cleanup_failed`         | A sandbox could not be cleaned up.                                   |
+
+Runs that finished before `iterations_completed` existed report `budget_exhausted` for a run
+that finished every planned iteration.
 - `datasetId` (the benchmark ID), `revisionId` (the pinned benchmark version), and timestamps.
 
 `get(run_id)` also returns `events`, `taskLeaderboard`, `benchmarkProgress`, `cost` (USD, split
@@ -187,6 +202,10 @@ next_run = gym.optimization_runs.continue_from(
   before a run is created. A run that reaches its budget ends as `stopped` with
   `error.code == "spend_budget_exhausted"`; usage up to that point is billed and its results are
   kept.
+- `minimumBudgetCents` covers one iteration. Before each further iteration the run needs at
+  least that amount left, so a run with exactly the minimum budget ends after its first
+  iteration with `spend_budget_exhausted`, whatever `max_generations` says. For `n` iterations,
+  set a budget of about `n` times the minimum, or leave `max_spend_cents` out.
 - Variant model calls are not part of the estimate; they are approved and billed per call.
   Variant traces use Promptic Credits as they are stored.
 
@@ -242,10 +261,12 @@ Refusals raise `AgentGymAPIError` with `status_code`, a machine-readable `code`,
 | 404    | -                                         | The benchmark or run does not exist in this AI Application.                             |
 | 409    | `spend_budget_below_minimum`              | `max_spend_cents` is too small; `details["minimumCents"]` and `details["currency"]`.     |
 | 409    | `candidate_model_unavailable`             | The preferred model is not allowed, or the environment allows no candidate models.      |
+| 409    | `model_unavailable`                       | A model of the run is not available; the message names the model and its role.          |
 | 409    | `execution_environment_unavailable`       | The pinned environment version is revoked or unavailable.                               |
 | 409    | `default_execution_environment_revoked`   | The AI Application's default environment was revoked; choose another environment.       |
 | 409    | `execution_environment_changed`           | The default environment changed after you reviewed it; review it again and restart.     |
 | 409    | -                                         | The benchmark is not published.                                                          |
+| 503    | `model_catalog_unavailable`               | The run's models cannot be checked right now; retry after a few minutes.                |
 | 503    | `gym_loop_dispatch_failed`                | The run could not be queued; nothing is charged and you can start again.                |
 
 When the server sends no machine-readable code (for example 404 or an unpublished benchmark),

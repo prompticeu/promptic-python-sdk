@@ -16,7 +16,10 @@ from promptic_sdk.agent_gym.submissions import require_uuid
 
 OptimizationRunStatus = Literal["queued", "running", "succeeded", "failed", "stopped"]
 TERMINAL_OPTIMIZATION_RUN_STATUSES = frozenset({"succeeded", "failed", "stopped"})
+# ``iterations_completed``: the run finished every planned iteration. Runs that finished before
+# the server reported it carry ``budget_exhausted`` for the same outcome.
 OptimizationRunStopReason = Literal[
+    "iterations_completed",
     "budget_exhausted",
     "target_score_reached",
     "no_improvement",

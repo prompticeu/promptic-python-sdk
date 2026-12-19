@@ -43,10 +43,10 @@ class AgentGymAPIError(PrompticAPIError):
         details: dict[str, Any] | None = None,
     ) -> None:
         """Initialize an API error without retaining sensitive request data."""
-        self.code = code
         self.details = details
         rendered = validation_message(message or code, details)
-        super().__init__(status_code, f"{code}: {rendered}" if message else rendered)
+        super().__init__(status_code, f"{code}: {rendered}" if message else rendered, code)
+        self.code: str = code
         self.message = rendered
 
 
