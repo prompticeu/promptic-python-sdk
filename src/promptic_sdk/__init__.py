@@ -149,7 +149,7 @@ from promptic_sdk.tracing import (
     init,
 )
 
-__version__ = "1.12.0"
+__version__ = "1.12.1"
 __all__ = [
     "AgentGymOptimizationRuns",
     "AsyncAgentGymOptimizationRuns",

@@ -48,9 +48,17 @@ provider makes it. `pricing` is the model's list price in USD per token, or
 `capabilities`, `null` means unknown, not unsupported.
 
 The `id` of a `platform` model has the form `platform:<region>:<model>` and the
-`id` of a `custom` model the form `custom:<provider ID>:<model>`. To create a
-prompt experiment on a custom model provider, pass `provider="custom"`, the
-provider ID as `custom_provider_id` and the model name as `target_model`.
+`id` of a `custom` model the form `custom:<provider ID>:<model>`. Pass a listed
+`id` as `target_model` to create a prompt experiment on that model. Leave
+`provider` at its default (or set it to the id's provider) and omit
+`custom_provider_id`: the provider and custom model provider are then taken from
+the id, and a `custom_provider_id` that differs from the one in the id is
+answered with `400`. Passing the model name with `provider` (and, for a custom
+model provider, `provider="custom"` with the provider ID as
+`custom_provider_id`) still works. A custom model provider that is not available
+to the AI Application is answered with `404`. A malformed id, or a model that is
+not available (for a custom model provider: one it does not offer), is answered
+with `400`.
 
 `data` contains only models available to the AI Application. IDs must be the
 exact values accepted in model configuration. `group` is one of `openai`,

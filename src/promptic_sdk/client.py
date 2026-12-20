@@ -493,9 +493,15 @@ class PrompticClient:
         Supply prompt_format="multi_message" and initial_prompt_messages to
         preserve an ordered chat template. Call start_experiment separately.
 
-        To run on a custom model provider of the AI Application, pass
-        provider="custom", the provider's ID as custom_provider_id, and one of
-        the provider's model names as target_model.
+        target_model accepts the id of a model that client.models.list() returns,
+        such as "platform:eu:<model>" or "custom:<provider ID>:<model>". Leave
+        provider at its default (or set it to the id's provider) and omit
+        custom_provider_id: the provider and custom provider are then taken from
+        the id. A custom_provider_id that differs from the one in the id is
+        rejected with a 400 PrompticAPIError. The model name with provider (and,
+        for provider="custom", the provider's ID as custom_provider_id) keeps
+        working. A custom provider that is not available to the AI Application
+        raises a 404 PrompticAPIError.
         """
         hyperparameters = _prompt_hyperparameters(hyperparameters, evaluation_only)
         if initial_prompt is not None and initial_prompt_messages is not None:
@@ -1129,9 +1135,15 @@ class AsyncPrompticClient:
         Supply prompt_format="multi_message" and initial_prompt_messages to
         preserve an ordered chat template. Call start_experiment separately.
 
-        To run on a custom model provider of the AI Application, pass
-        provider="custom", the provider's ID as custom_provider_id, and one of
-        the provider's model names as target_model.
+        target_model accepts the id of a model that client.models.list() returns,
+        such as "platform:eu:<model>" or "custom:<provider ID>:<model>". Leave
+        provider at its default (or set it to the id's provider) and omit
+        custom_provider_id: the provider and custom provider are then taken from
+        the id. A custom_provider_id that differs from the one in the id is
+        rejected with a 400 PrompticAPIError. The model name with provider (and,
+        for provider="custom", the provider's ID as custom_provider_id) keeps
+        working. A custom provider that is not available to the AI Application
+        raises a 404 PrompticAPIError.
         """
         hyperparameters = _prompt_hyperparameters(hyperparameters, evaluation_only)
         if initial_prompt is not None and initial_prompt_messages is not None:

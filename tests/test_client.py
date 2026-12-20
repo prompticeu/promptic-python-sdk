@@ -831,6 +831,23 @@ def test_create_experiment_sends_the_custom_provider(monkeypatch):
         assert created["id"] == "exp"
 
 
+def test_create_experiment_sends_a_listed_model_id_unchanged(monkeypatch):
+    monkeypatch.setenv("PROMPTIC_API_KEY", "pk_test")
+    with PrompticClient() as client:
+
+        def handler(request):
+            body = json.loads(request.content)
+            assert body["targetModel"] == "custom:provider-id:my-model"
+            assert body["provider"] == "openai"
+            assert "customProviderId" not in body
+            return httpx.Response(201, json={"id": "exp"})
+
+        client._client = httpx.Client(
+            transport=httpx.MockTransport(handler), base_url="https://promptic.eu/api/v1"
+        )
+        assert client.create_experiment("comp", "custom:provider-id:my-model")["id"] == "exp"
+
+
 @pytest.mark.asyncio
 async def test_async_create_experiment_sends_the_custom_provider(monkeypatch):
     monkeypatch.setenv("PROMPTIC_API_KEY", "pk_test")
@@ -846,6 +863,25 @@ async def test_async_create_experiment_sends_the_custom_provider(monkeypatch):
         created = await client.create_experiment(
             "comp", "my-model", provider="custom", custom_provider_id="provider-id"
         )
+        assert created["id"] == "exp"
+
+
+@pytest.mark.asyncio
+async def test_async_create_experiment_sends_a_listed_platform_id_unchanged(monkeypatch):
+    monkeypatch.setenv("PROMPTIC_API_KEY", "pk_test")
+    async with AsyncPrompticClient() as client:
+
+        async def handler(request):
+            body = json.loads(request.content)
+            assert body["targetModel"] == "platform:eu:gpt-5.6-luna"
+            assert body["provider"] == "openai"
+            assert "customProviderId" not in body
+            return httpx.Response(201, json={"id": "exp"})
+
+        client._client = httpx.AsyncClient(
+            transport=httpx.MockTransport(handler), base_url="https://promptic.eu/api/v1"
+        )
+        created = await client.create_experiment("comp", "platform:eu:gpt-5.6-luna")
         assert created["id"] == "exp"
 
 

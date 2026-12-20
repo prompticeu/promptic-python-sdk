@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.12.1 (2026-12-19)
+
+## Improvements
+
+- Updated experiment documentation to pass a listed model ID as the target model.
+
+
 ## v1.12.0 (2026-12-19)
 
 ## Features
