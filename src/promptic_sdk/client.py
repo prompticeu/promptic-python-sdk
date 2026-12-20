@@ -143,6 +143,42 @@ def _prompt_hyperparameters(
     return {"numFewShots": 8, **(hyperparameters or {}), "epochs": 0}
 
 
+# The server applies these defaults only when no hyperparameters are sent at all.
+_DEFAULT_HYPERPARAMETERS: dict[str, Any] = {"epochs": 3, "numFewShots": 8}
+
+
+def _multi_label_hyperparameters(
+    hyperparameters: dict[str, Any] | None,
+    *,
+    multi_label: bool,
+    label_delimiter: str | None,
+    task_type: str,
+    optimizer: str,
+) -> dict[str, Any] | None:
+    """Merge the multilabel settings into the hyperparameters, checked like the server.
+
+    ``multiLabel`` and ``labelDelimiter`` passed in ``hyperparameters`` are checked the
+    same way as the keyword arguments.
+    """
+    given = hyperparameters or {}
+    enabled = multi_label or given.get("multiLabel") is True
+    delimiter = label_delimiter if label_delimiter is not None else given.get("labelDelimiter")
+    if delimiter is not None and not enabled:
+        raise ValueError("label_delimiter requires multi_label=True")
+    if not enabled:
+        return hyperparameters
+    if task_type != "classification" or optimizer != "prompticV2":
+        raise ValueError(
+            "multi_label=True requires task_type='classification' and optimizer='prompticV2'"
+        )
+    merged: dict[str, Any] = {**_DEFAULT_HYPERPARAMETERS, **given, "multiLabel": True}
+    if delimiter is not None:
+        if not isinstance(delimiter, str) or not 1 <= len(delimiter) <= 5 or not delimiter.strip():
+            raise ValueError("label_delimiter must be 1-5 characters and not only whitespace")
+        merged["labelDelimiter"] = delimiter
+    return merged
+
+
 def code_function_test_body(
     config: CodeFunctionConfig,
     row: CodeFunctionTestRow | AgentGymCodeFunctionTestRow,
@@ -484,6 +520,8 @@ class PrompticClient:
         evaluation_only: bool = False,
         prompt_format: PromptFormat | None = None,
         initial_prompt_messages: list[PromptMessage] | None = None,
+        multi_label: bool = False,
+        label_delimiter: str | None = None,
     ) -> Experiment:
         """Create a pending prompt experiment.
 
@@ -491,7 +529,11 @@ class PrompticClient:
         without prompt optimization. Existing hyperparameters are preserved;
         an explicit nonzero epochs value conflicts with evaluation_only=True.
         Supply prompt_format="multi_message" and initial_prompt_messages to
-        preserve an ordered chat template. Call start_experiment separately.
+        preserve an ordered chat template. Set multi_label=True for classification
+        where each case has several labels or none; label_delimiter separates the
+        labels in plain-text expected values (";" by default, JSON arrays always
+        work). Multilabel runs require task_type="classification" and the
+        prompticV2 optimizer. Call start_experiment separately.
 
         target_model accepts the id of a model that client.models.list() returns,
         such as "platform:eu:<model>" or "custom:<provider ID>:<model>". Leave
@@ -504,6 +546,13 @@ class PrompticClient:
         raises a 404 PrompticAPIError.
         """
         hyperparameters = _prompt_hyperparameters(hyperparameters, evaluation_only)
+        hyperparameters = _multi_label_hyperparameters(
+            hyperparameters,
+            multi_label=multi_label,
+            label_delimiter=label_delimiter,
+            task_type=task_type,
+            optimizer=optimizer,
+        )
         if initial_prompt is not None and initial_prompt_messages is not None:
             raise ValueError("Supply initial_prompt or initial_prompt_messages, not both")
         body: dict[str, Any] = {
@@ -1126,6 +1175,8 @@ class AsyncPrompticClient:
         evaluation_only: bool = False,
         prompt_format: PromptFormat | None = None,
         initial_prompt_messages: list[PromptMessage] | None = None,
+        multi_label: bool = False,
+        label_delimiter: str | None = None,
     ) -> Experiment:
         """Create a pending prompt experiment.
 
@@ -1133,7 +1184,11 @@ class AsyncPrompticClient:
         without prompt optimization. Existing hyperparameters are preserved;
         an explicit nonzero epochs value conflicts with evaluation_only=True.
         Supply prompt_format="multi_message" and initial_prompt_messages to
-        preserve an ordered chat template. Call start_experiment separately.
+        preserve an ordered chat template. Set multi_label=True for classification
+        where each case has several labels or none; label_delimiter separates the
+        labels in plain-text expected values (";" by default, JSON arrays always
+        work). Multilabel runs require task_type="classification" and the
+        prompticV2 optimizer. Call start_experiment separately.
 
         target_model accepts the id of a model that client.models.list() returns,
         such as "platform:eu:<model>" or "custom:<provider ID>:<model>". Leave
@@ -1146,6 +1201,13 @@ class AsyncPrompticClient:
         raises a 404 PrompticAPIError.
         """
         hyperparameters = _prompt_hyperparameters(hyperparameters, evaluation_only)
+        hyperparameters = _multi_label_hyperparameters(
+            hyperparameters,
+            multi_label=multi_label,
+            label_delimiter=label_delimiter,
+            task_type=task_type,
+            optimizer=optimizer,
+        )
         if initial_prompt is not None and initial_prompt_messages is not None:
             raise ValueError("Supply initial_prompt or initial_prompt_messages, not both")
         body: dict[str, Any] = {

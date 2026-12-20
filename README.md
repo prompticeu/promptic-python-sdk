@@ -152,6 +152,35 @@ use `promptFormat` and `initialPromptMessages`. Avoid flattening a chat template
 the text-only duplicate override. This workflow executes predictions in Promptic;
 use Agent Optimization submissions when external code executes the full Agent.
 
+### Multilabel classification
+
+For SDK/server releases with multilabel support, pass `multi_label=True` when each
+case can have several labels, or none. Write each case's expected labels in one value,
+either separated by a delimiter (`"billing; refund"`) or as a JSON array
+(`'["billing", "refund"]'`); an empty value means no label applies. Set
+`label_delimiter` when the separator is not `;`. Multilabel runs require
+`task_type="classification"` and the `prompticV2` optimizer; other combinations
+raise `ValueError` before any request is sent. Hyperparameters you leave out keep
+their defaults (3 epochs, 8 few-shot examples).
+
+```python
+experiment = client.create_experiment(
+    component["id"],
+    "gpt-5.6-luna",
+    task_type="classification",
+    initial_prompt="Tag the support ticket: {ticket}",
+    hyperparameters={"epochs": 3, "numFewShots": 8},
+    multi_label=True,
+    label_delimiter="|",  # optional; ";" by default
+)
+```
+
+The options are stored as `hyperparameters["multiLabel"]` and
+`hyperparameters["labelDelimiter"]`, so older SDK versions can send them in the
+`hyperparameters` dictionary. F1 evaluators then compare label sets: each case gets
+partial credit, and the overall score counts individual labels (micro F1) unless the
+evaluator sets another `average`. Predictions come back as JSON arrays of labels.
+
 ### Evaluators
 
 Each evaluator scores one aspect of a prediction. The four targeted checks score one output
@@ -809,6 +838,7 @@ means the request succeeded, not necessarily that the worker has stopped. Check
 `promptic experiments create` accepts `--hyperparameters <file>` and
 `--output-schema <file>` JSON documents. Use `--evaluate-only` for evaluation-only
 creation or duplication, `--messages <file>` for ordered chat messages at creation,
+`--multi-label` (with optional `--label-delimiter`) for multilabel classification,
 and `experiments update ID --epochs 0` to configure a pending run while preserving
 its other hyperparameters. Tool-selection creation accepts `--epochs 0` or
 `--evaluate-only`. Use `--start` to explicitly schedule a new experiment.

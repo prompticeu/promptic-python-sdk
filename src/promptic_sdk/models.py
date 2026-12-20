@@ -176,6 +176,10 @@ class Hyperparameters(TypedDict, total=False):
     trainSplitRatio: float
     numFewShots: int
     enableCot: bool
+    # Classification with several labels (or none) per case.
+    multiLabel: bool
+    # Separator in plain-text label lists such as "billing; refund" (default ";").
+    labelDelimiter: str
 
 
 class _ExperimentRequired(TypedDict):

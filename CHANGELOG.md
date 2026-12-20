@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.13.0 (2026-12-20)
+
+## Features
+
+- Added multilabel classification options to experiments.
+
+
 ## v1.12.1 (2026-12-19)
 
 ## Improvements

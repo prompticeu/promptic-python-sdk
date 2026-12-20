@@ -133,6 +133,25 @@ def list_experiments(
     console.print(table)
 
 
+def _multi_label_options(
+    task_type: str, optimizer: str, *, multi_label: bool, label_delimiter: str | None
+) -> dict[str, Any]:
+    """Validate the multilabel flags and return create_experiment keyword arguments."""
+    if label_delimiter is not None and not multi_label:
+        raise typer.BadParameter("--label-delimiter requires --multi-label")
+    if not multi_label:
+        return {}
+    if task_type != "classification" or optimizer != "prompticV2":
+        raise typer.BadParameter(
+            "--multi-label requires --task-type classification and --optimizer prompticV2"
+        )
+    if label_delimiter is None:
+        return {"multi_label": True}
+    if not 1 <= len(label_delimiter) <= 5 or not label_delimiter.strip():
+        raise typer.BadParameter("--label-delimiter must be 1-5 characters and not only whitespace")
+    return {"multi_label": True, "label_delimiter": label_delimiter}
+
+
 @experiments_app.command("create")
 def create_experiment(
     component_id: Annotated[
@@ -172,6 +191,18 @@ def create_experiment(
     evaluation_only: bool = typer.Option(
         False, "--evaluate-only", help="Evaluate the supplied prompt once without optimizing it."
     ),
+    multi_label: bool = typer.Option(
+        False,
+        "--multi-label",
+        help="Classification with several labels (or none) per case. Requires prompticV2.",
+    ),
+    label_delimiter: Annotated[
+        str | None,
+        typer.Option(
+            "--label-delimiter",
+            help='Separator in plain-text label lists (default ";"); needs --multi-label.',
+        ),
+    ] = None,
     messages_file: Annotated[
         Path | None,
         typer.Option(
@@ -245,7 +276,9 @@ def create_experiment(
     if task_type == "structuredOutput" and output_schema is None:
         raise typer.BadParameter("--output-schema is required for structuredOutput experiments")
 
-    extras: dict[str, Any] = {}
+    extras: dict[str, Any] = _multi_label_options(
+        task_type, optimizer, multi_label=multi_label, label_delimiter=label_delimiter
+    )
     if evaluation_only:
         if hyperparameters is not None and hyperparameters.get("epochs", 0) != 0:
             raise typer.BadParameter(
